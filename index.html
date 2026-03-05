@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Traffic Light Control Agent</title>
+  <meta name="description" content="AI-powered intelligent agent that dynamically controls traffic lights to minimize vehicle wait time at intersections." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ── HEADER ─────────────────────────────────────── -->
+  <header>
+    <div class="header-content">
+      <div class="logo">
+        <span class="logo-icon">🚦</span>
+        <div>
+          <h1>Smart Traffic Light Agent</h1>
+          <p class="subtitle">Intelligent Agent for Traffic Signal Optimization</p>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="mode-toggle">
+          <button id="btn-agent" class="mode-btn active" onclick="setMode('agent')">🧠 Agent Mode</button>
+          <button id="btn-fixed" class="mode-btn" onclick="setMode('fixed')">⏱ Fixed Timer</button>
+        </div>
+        <button id="btn-start" class="btn-primary" onclick="toggleSimulation()">▶ Start</button>
+        <button class="btn-secondary" onclick="resetSimulation()">↺ Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── MAIN LAYOUT ────────────────────────────────── -->
+  <main>
+    <div class="dashboard">
+
+      <!-- LEFT: Intersection Visual -->
+      <section class="intersection-panel">
+        <h2 class="panel-title">Live Intersection</h2>
+        <div class="intersection-wrapper">
+          <!-- Road layout -->
+          <div class="road road-vertical"></div>
+          <div class="road road-horizontal"></div>
+          <div class="junction"></div>
+
+          <!-- Lane labels + lights -->
+          <div class="lane north" id="lane-North">
+            <div class="lane-label">NORTH</div>
+            <div class="traffic-light" id="light-North">
+              <div class="light red" id="red-North"></div>
+              <div class="light yellow" id="yellow-North"></div>
+              <div class="light green" id="green-North"></div>
+            </div>
+            <div class="queue-visual" id="queue-North"></div>
+          </div>
+
+          <div class="lane south" id="lane-South">
+            <div class="queue-visual flip" id="queue-South"></div>
+            <div class="traffic-light" id="light-South">
+              <div class="light red" id="red-South"></div>
+              <div class="light yellow" id="yellow-South"></div>
+              <div class="light green" id="green-South"></div>
+            </div>
+            <div class="lane-label">SOUTH</div>
+          </div>
+
+          <div class="lane east" id="lane-East">
+            <div class="traffic-light horizontal" id="light-East">
+              <div class="light red" id="red-East"></div>
+              <div class="light yellow" id="yellow-East"></div>
+              <div class="light green" id="green-East"></div>
+            </div>
+            <div class="lane-label">EAST</div>
+            <div class="queue-visual-h" id="queue-East"></div>
+          </div>
+
+          <div class="lane west" id="lane-West">
+            <div class="queue-visual-h flip" id="queue-West"></div>
+            <div class="lane-label">WEST</div>
+            <div class="traffic-light horizontal" id="light-West">
+              <div class="light red" id="red-West"></div>
+              <div class="light yellow" id="yellow-West"></div>
+              <div class="light green" id="green-West"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step info -->
+        <div class="step-info">
+          <span>Step: <strong id="step-counter">0</strong></span>
+          <span>Green Lane: <strong id="green-lane-display">—</strong></span>
+          <span>Speed: 
+            <select id="speed-select" onchange="updateSpeed()">
+              <option value="800">Slow</option>
+              <option value="400" selected>Normal</option>
+              <option value="150">Fast</option>
+            </select>
+          </span>
+        </div>
+      </section>
+
+      <!-- RIGHT: Stats & Log -->
+      <aside class="stats-panel">
+
+        <!-- Queue Bars -->
+        <div class="card">
+          <h3 class="card-title">🚗 Vehicle Queues</h3>
+          <div class="queue-bars" id="queue-bars">
+            <div class="q-row" data-dir="North">
+              <span>N</span>
+              <div class="q-bar-bg"><div class="q-bar" id="qbar-North"></div></div>
+              <span class="q-count" id="qcount-North">0</span>
+            </div>
+            <div class="q-row" data-dir="South">
+              <span>S</span>
+              <div class="q-bar-bg"><div class="q-bar" id="qbar-South"></div></div>
+              <span class="q-count" id="qcount-South">0</span>
+            </div>
+            <div class="q-row" data-dir="East">
+              <span>E</span>
+              <div class="q-bar-bg"><div class="q-bar" id="qbar-East"></div></div>
+              <span class="q-count" id="qcount-East">0</span>
+            </div>
+            <div class="q-row" data-dir="West">
+              <span>W</span>
+              <div class="q-bar-bg"><div class="q-bar" id="qbar-West"></div></div>
+              <span class="q-count" id="qcount-West">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Performance Stats -->
+        <div class="card">
+          <h3 class="card-title">📊 Performance Metrics</h3>
+          <div class="metrics-grid">
+            <div class="metric">
+              <div class="metric-value" id="metric-served">0</div>
+              <div class="metric-label">Cars Served</div>
+            </div>
+            <div class="metric">
+              <div class="metric-value" id="metric-wait">—</div>
+              <div class="metric-label">Avg Wait</div>
+            </div>
+            <div class="metric agent-metric">
+              <div class="metric-value green-val" id="metric-agent-wait">—</div>
+              <div class="metric-label">🧠 Agent</div>
+            </div>
+            <div class="metric fixed-metric">
+              <div class="metric-value red-val" id="metric-fixed-wait">—</div>
+              <div class="metric-label">⏱ Fixed</div>
+            </div>
+          </div>
+          <div class="improvement-bar" id="improvement-section" style="display:none">
+            <div class="improvement-label">Agent improvement over Fixed Timer</div>
+            <div class="imp-bar-bg">
+              <div class="imp-bar" id="imp-bar"></div>
+            </div>
+            <div class="imp-percent" id="imp-percent">0%</div>
+          </div>
+        </div>
+
+        <!-- Agent Log -->
+        <div class="card log-card">
+          <h3 class="card-title">🧠 Agent Decision Log</h3>
+          <div class="log-list" id="log-list">
+            <div class="log-entry placeholder">Simulation not started yet...</div>
+          </div>
+        </div>
+
+        <!-- PEAS Description -->
+        <div class="card peas-card">
+          <h3 class="card-title">📋 PEAS Description</h3>
+          <table class="peas-table">
+            <tr><td class="peas-key">Performance</td><td>Minimize avg vehicle wait time</td></tr>
+            <tr><td class="peas-key">Environment</td><td>4-way intersection with dynamic traffic</td></tr>
+            <tr><td class="peas-key">Actuators</td><td>Traffic light signals (Green / Red)</td></tr>
+            <tr><td class="peas-key">Sensors</td><td>Vehicle queue length per lane</td></tr>
+          </table>
+        </div>
+
+      </aside>
+    </div>
+  </main>
+
+  <script src="simulation.js"></script>
+</body>
+</html>
